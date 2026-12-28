@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join my guild in Bible Word Quest</title>
+<meta name="description" content="You're invited to a guild in Bible Word Quest, a word puzzle through all 66 books of the Bible.">
+<meta property="og:title" content="Join my guild in Bible Word Quest">
+<meta property="og:description" content="Tap to join. A relaxing word puzzle through all 66 books of the Bible.">
+<meta property="og:image" content="https://biblewordquest.github.io/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Crimson;src:url(CrimsonText-Bold.ttf);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:18px/1.5 Georgia,serif;color:#3a2112;background:linear-gradient(#0006,#0006),url(bg.jpg) center/cover #3a2112;display:flex;align-items:center;justify-content:center;padding:20px}
+main{background:#f7efdc;border:3px solid #d4ad52;border-radius:22px;padding:28px 24px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 40px #0008}
+img{width:96px;border-radius:22px}
+h1{font:700 34px/1.1 Crimson,Georgia,serif;margin:12px 0 6px;text-wrap:balance}
+p{margin:8px 0 18px}
+.code{font:700 36px/1 Crimson,Georgia,serif;letter-spacing:.12em;color:#8f6c22;margin:4px 0 20px;user-select:all}
+.btn{display:block;width:100%;font:700 19px Georgia,serif;color:#fff;background:#2f6b43;text-decoration:none;padding:15px;border-radius:14px;border:2px solid #d4ad52;margin:12px 0;cursor:pointer}
+.btn.b{background:#5a3b26}
+.btn:focus-visible{outline:3px solid #9a2b2b;outline-offset:3px}
+small{display:block;font-size:15px;margin-top:14px}
+[hidden]{display:none}
+</style></head><body><main>
+<img src="icon.png" alt="" width="96" height="96">
+<h1 id="h">You're invited to a guild!</h1>
+<div id="ok"><p>Guild code</p><div class="code" id="c"></div>
+<a class="btn" id="open" hidden>Join in the game</a>
+<a class="btn b" id="get" href="https://play.google.com/store/apps/details?id=com.jcgames.biblewordquest">Get the game on Google Play</a>
+<small id="tip">New to the game? Both buttons copy this invite for you. After you pick a player name, tap PASTE, then JOIN.</small></div>
+<p id="bad" hidden>This invite link isn't complete. Ask your friend to copy it again.</p>
+</main><script>
+var who=(/^\?([A-Za-z0-9-]{3,40})&/.exec(location.search)||[])[1], m=/[?&]g=([A-Z2-9]{6})(?![A-Z0-9])/i.exec(location.search), $=function(i){return document.getElementById(i)};
+if(m){
+  var c=m[1].toUpperCase(), store=$('get').href, link=location.origin+'/join?'+(who?who+'&':'')+'g='+c;
+  if(who)$('h').textContent='Join '+who.replace(/-+/g,' ')+'!';
+  $('c').textContent=c;
+  function copy(){try{navigator.clipboard.writeText(link)}catch(e){}}
+  if(/Android/i.test(navigator.userAgent)){
+    $('open').hidden=false;
+    $('open').href='intent://join?g='+c+'#Intent;scheme=biblewordquest;package=com.jcgames.biblewordquest;S.browser_fallback_url='+encodeURIComponent(store)+';end';
+    $('open').onclick=copy;
+  } else $('tip').textContent='Open this link on your Android phone to join. Already in the game? Go to RANKS > MY GUILD and enter the code.';
+  $('get').onclick=copy;
+}else{$('ok').hidden=true;$('bad').hidden=false;$('h').textContent='Hmm, no guild here'}
+</script></body></html>
