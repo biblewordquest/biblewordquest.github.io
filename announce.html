@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bible Word Quest News</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#3a2112">
+<title>Bible Word Quest News</title><meta name="version" content="4"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#3a2112">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon512.png"><link rel="manifest" href="announce.webmanifest">
 <style>
 @font-face{font-family:Crimson;src:url(CrimsonText-Bold.ttf);font-weight:700;font-display:swap}
@@ -72,6 +72,8 @@ function draw(){
 async function load(){
   const s=await getDoc(ref),a=s.exists()?s.data():null,on=a&&a.until.toDate()>new Date();
   $('live').hidden=!on;$('none').hidden=!!on;
+  // a message sent from an older copy of this page: put it on the NEWS screen too
+  if(on&&!a.kind){const n=doc(db,'news',a.id);try{if(!(await getDoc(n)).exists())await setDoc(n,{title:a.title,body:a.body,kind:'creator',sent:serverTimestamp()})}catch(e){}}
   past();
   if(on){$('lt').textContent=a.title;$('lb').textContent=a.body;$('lw').textContent='Sent '+date(a.sent.toDate())+'. Shows until '+date(a.until.toDate())+'.'}
 }
@@ -101,8 +103,8 @@ $('f').onsubmit=async e=>{
   try{
     const id=crypto.randomUUID();
     await setDoc(ref,{id,title,body,kind,sent:serverTimestamp(),until:Timestamp.fromMillis(Date.now()+days*864e5)});
-    await setDoc(doc(db,'news',id),{title,body,kind,sent:serverTimestamp()}).catch(()=>{});
-    $('t').value=$('b').value='';say('Sent! Players in the game see it within a couple of minutes.');await load();
+    let kept=true;await setDoc(doc(db,'news',id),{title,body,kind,sent:serverTimestamp()}).catch(()=>{kept=false});
+    $('t').value=$('b').value='';say(kept?'Sent! Players in the game see it within a couple of minutes, and it stays on the NEWS screen.':'Sent as a pop-up, but it could not be saved to the NEWS screen. Try sending it again.',!kept);await load();
   }catch(x){say("It didn't send. Check your internet and try again. ("+(x.code||x.message)+')',true)}
   busy=sure=false;draw();
 };
@@ -122,4 +124,12 @@ onAuthStateChanged(auth,async u=>{
   say('');$('app').hidden=false;draw();load().catch(()=>{});
 });
 draw();
+// phones keep old copies of pages: if a newer one is online, switch to it
+async function fresh(){
+  try{
+    const mine=document.querySelector('meta[name=version]').content,t=await(await fetch('/announce.html?'+Date.now(),{cache:'no-store'})).text(),now=/name="version" content="(\d+)"/.exec(t);
+    if(now&&now[1]!==mine&&!location.search.includes('v='+now[1])&&!$('t').value&&!$('b').value)location.replace('/announce.html?v='+now[1]);
+  }catch(e){}
+}
+fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 </script></body></html>
