@@ -1,0 +1,11 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jcgames.biblewordquest",
+      "sha256_cert_fingerprints":
+        ["C8:55:FD:1C:CF:8B:AC:95:1B:E0:19:C6:B7:3D:53:46:14:2F:D6:0B:EC:F7:6E:1D:12:8E:5F:C0:60:53:CA:49"]
+    }
+  }
+]
