@@ -17,6 +17,7 @@ label span{font-weight:400;color:#6b5a45}
 input,textarea{width:100%;font:inherit;color:inherit;background:#fffaf0;border:2px solid #8f6c22;border-radius:12px;padding:11px 13px}
 textarea{min-height:118px;resize:vertical}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.two{grid-template-columns:1fr 1fr}
 .chips button{font:700 15px Georgia,serif;color:#3a2112;background:#fffaf0;border:2px solid #8f6c22;border-radius:12px;padding:11px 2px;cursor:pointer}
 .chips button[aria-pressed=true]{background:#8f6c22;color:#fff}
 .btn{display:block;width:100%;font:700 19px Georgia,serif;color:#fff;background:#2f6b43;padding:15px;border-radius:14px;border:2px solid #d4ad52;margin-top:14px;cursor:pointer}
@@ -26,9 +27,12 @@ textarea{min-height:118px;resize:vertical}
 .game{background:#2a1a0f;border-radius:14px;padding:18px}
 .pop{background:#f6eedb;border:3px solid #d4ad52;border-radius:16px;text-align:center;overflow:hidden}
 .pop b.h{display:block;background:#5a3b26;color:#f6eedb;font:700 21px Crimson,Georgia,serif;padding:8px}
+.pop.creator{background:#f8e3ab}.tag{display:inline-block;margin-top:12px;padding:1px 12px;border-radius:12px;background:#3e5a86;color:#f6eedb;font:700 14px Georgia,serif}.creator .tag{background:#8e2f36}
 .pop .t{font:700 22px/1.2 Crimson,Georgia,serif;padding:14px 14px 6px;overflow-wrap:anywhere}
 .pop .b{padding:0 16px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
 #msg{border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:700;background:#dcebd6;color:#234a2f}#msg.bad{background:#f3d3cd;color:#7d1f1f}
+.old{border-top:1px solid #d9c79c;padding:10px 0;overflow-wrap:anywhere}.old:first-child{border:0;padding-top:0}
+.old button{background:none;border:0;padding:6px 0;color:#9b3434;font:700 15px Georgia,serif;text-decoration:underline;cursor:pointer}
 .when{color:#6b5a45;font-size:15px;margin:6px 0 0}
 [hidden]{display:none!important}
 </style></head><body><main>
@@ -39,35 +43,54 @@ textarea{min-height:118px;resize:vertical}
 <div class="card"><h2>Showing now</h2><div id="none">Nothing. Players don't see any news.</div>
 <div id="live" hidden><b id="lt"></b><div id="lb" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><p class="when" id="lw"></p><button class="btn red" id="down">Take it down</button></div></div>
 <form class="card" id="f"><h2>New message</h2>
+<label>Who is speaking?</label><div class="chips two" id="kinds"><button type="button" data-k="creator">You</button><button type="button" data-k="update">The game</button></div>
 <label for="t">Title <span id="tc">0/40</span></label><input id="t" maxlength="40" autocomplete="off" required>
 <label for="b">Message <span id="bc">0/300</span></label><textarea id="b" maxlength="300" required></textarea>
 <label>Show it for</label><div class="chips" id="days"><button type="button" data-d="1">1 day</button><button type="button" data-d="3">3 days</button><button type="button" data-d="7">1 week</button><button type="button" data-d="30">1 month</button></div>
-<label>What players see</label><div class="game"><div class="pop"><b class="h">NEWS</b><div class="t" id="pt"></div><div class="b" id="pb"></div></div></div>
-<button class="btn" id="send">Send to all players</button><button type="button" class="btn plain" id="no" hidden>Not yet</button></form></div>
+<label>What players see</label><div class="game"><div class="pop"><b class="h" id="ph"></b><span class="tag" id="pk"></span><div class="t" id="pt"></div><div class="b" id="pb"></div></div></div>
+<button class="btn" id="send">Send to all players</button><button type="button" class="btn plain" id="no" hidden>Not yet</button></form>
+<div class="card" id="past" hidden><h2>On the NEWS screen</h2><div id="pl"></div></div></div>
 </main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,deleteDoc,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js';
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,serverTimestamp,Timestamp,collection,query,orderBy,limit,getDocs} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js';
 // This key only names the project; the database rules decide who may write.
 const fb=initializeApp({apiKey:'AIzaSyB0GPmlzqwGCxA2BAd8HJ-8B5E0NNQcGl8',authDomain:'bible-word-quest-bf86a.firebaseapp.com',projectId:'bible-word-quest-bf86a'});
 const auth=getAuth(fb),db=getFirestore(fb),ref=doc(db,'config','announce'),$=i=>document.getElementById(i);
-let days=7,sure=false,busy=false;
+let days=7,kind='creator',sure=false,busy=false;
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'';$('msg').hidden=!t;if(t)scrollTo({top:0,behavior:'smooth'})};
 const date=d=>d.toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function draw(){
   $('tc').textContent=$('t').value.length+'/40';$('bc').textContent=$('b').value.length+'/300';
   $('pt').textContent=$('t').value||'Your title';$('pb').textContent=$('b').value||'Your message';
+  const me=kind==='creator';$('ph').textContent=me?'A MESSAGE FOR YOU':'GAME UPDATE';$('pk').textContent=me?'FROM THE CREATOR':'GAME UPDATE';$('ph').parentNode.className='pop '+kind;
+  for(const c of $('kinds').children)c.setAttribute('aria-pressed',c.dataset.k===kind);
   for(const c of $('days').children)c.setAttribute('aria-pressed',c.dataset.d==days);
   $('send').textContent=busy?'Sending...':sure?'Yes, send to everyone':'Send to all players';$('send').disabled=busy;$('no').hidden=!sure||busy;
 }
 async function load(){
   const s=await getDoc(ref),a=s.exists()?s.data():null,on=a&&a.until.toDate()>new Date();
   $('live').hidden=!on;$('none').hidden=!!on;
+  past();
   if(on){$('lt').textContent=a.title;$('lb').textContent=a.body;$('lw').textContent='Sent '+date(a.sent.toDate())+'. Shows until '+date(a.until.toDate())+'.'}
+}
+// the last messages; each can be removed
+async function past(){
+  try{
+    const q=await getDocs(query(collection(db,'news'),orderBy('sent','desc'),limit(20)));
+    $('pl').replaceChildren(...q.docs.map(d=>{
+      const e=document.createElement('div'),b=document.createElement('b'),p=document.createElement('div'),w=document.createElement('div'),x=document.createElement('button');
+      e.className='old';b.textContent=d.data().title;p.textContent=d.data().body;w.className='when';w.textContent=(d.data().kind==='update'?'Game update':'From you')+', '+date(d.data().sent.toDate());x.type='button';x.textContent='Remove';
+      x.onclick=async()=>{if(x.textContent!=='Remove for good?'){x.textContent='Remove for good?';return}
+        try{await deleteDoc(d.ref);past()}catch(y){say("That didn't work. Try again.",true)}};
+      e.append(b,p,w,x);return e}));
+    $('past').hidden=q.empty;
+  }catch(e){$('past').hidden=true}
 }
 const back=()=>{sure=false;draw()};
 $('t').oninput=$('b').oninput=back;
+$('kinds').onclick=e=>{if(e.target.dataset.k){kind=e.target.dataset.k;back()}};
 $('days').onclick=e=>{if(e.target.dataset.d){days=+e.target.dataset.d;back()}};
 $('no').onclick=back;
 $('f').onsubmit=async e=>{
@@ -76,14 +99,16 @@ $('f').onsubmit=async e=>{
   if(!sure){sure=true;return draw()}
   busy=true;draw();
   try{
-    await setDoc(ref,{id:crypto.randomUUID(),title,body,sent:serverTimestamp(),until:Timestamp.fromMillis(Date.now()+days*864e5)});
+    const id=crypto.randomUUID();
+    await setDoc(ref,{id,title,body,kind,sent:serverTimestamp(),until:Timestamp.fromMillis(Date.now()+days*864e5)});
+    await setDoc(doc(db,'news',id),{title,body,kind,sent:serverTimestamp()}).catch(()=>{});
     $('t').value=$('b').value='';say('Sent! Players in the game see it within a couple of minutes.');await load();
   }catch(x){say("It didn't send. Check your internet and try again. ("+(x.code||x.message)+')',true)}
   busy=sure=false;draw();
 };
 $('down').onclick=async()=>{
   $('down').disabled=true;
-  try{await deleteDoc(ref);say('Taken down. Players who already opened it have seen it.');await load()}catch(x){say("That didn't work. Try again. ("+(x.code||x.message)+')',true)}
+  try{await deleteDoc(ref);say('Taken down. It no longer pops up. To remove it from the NEWS screen too, use the list below.');await load()}catch(x){say("That didn't work. Try again. ("+(x.code||x.message)+')',true)}
   $('down').disabled=false;
 };
 $('in').onclick=async()=>{say('');const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
